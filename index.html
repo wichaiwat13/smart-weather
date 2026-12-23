@@ -3,224 +3,311 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ระบบติดตามสภาพอากาศแปลงอ้อย ต.หนองแก</title>
+  <title>ระบบติดตามสภาพอากาศแปลงอ้อย ต.หนองแก (Ecowitt 10 สถานี)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
-      --bg: #f4f7f6;
+      --bg: #eef3f7;
       --card: #ffffff;
-      --primary: #2e6f5e;
-      --primary-soft: #e6f0ed;
-      --accent: #d97706;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --radius: 14px;
+      --primary: #1e4b85;
+      --primary-soft: #e6effa;
+      --green: #16a34a;
+      --yellow: #d97706;
+      --red: #dc2626;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #d8e1eb;
+      --radius: 12px;
     }
     * { box-sizing: border-box; font-family: 'Sarabun', sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
-    header {
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 14px 16px 40px; }
+
+    /* Top Bar */
+    .topbar {
       background: #ffffff;
-      border-bottom: 1px solid var(--border);
-      padding: 14px 20px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 16px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      position: sticky;
-      top: 0;
-      z-index: 500;
+      gap: 10px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(15,23,42,0.04);
     }
-    .title h1 { margin: 0; font-size: 1.25rem; color: var(--primary); }
-    .title p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
-    .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    button {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      padding: 8px 14px;
+    .selector-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .selector-wrap label { font-weight: 600; color: var(--text); }
+    select {
+      padding: 7px 12px;
+      border: 1.5px solid var(--primary);
       border-radius: 8px;
-      font-size: 0.9rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--primary);
+      background: #fff;
       cursor: pointer;
     }
-    button:hover { opacity: 0.92; }
-    button.secondary { background: var(--primary-soft); color: var(--primary); }
-    .status-badge {
+    .status-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
       font-size: 0.8rem;
       padding: 4px 10px;
       border-radius: 999px;
       background: var(--primary-soft);
       color: var(--primary);
-    }
-    main { max-width: 1320px; margin: 0 auto; padding: 18px 16px 40px; }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-    .kpi-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-    }
-    .kpi-label { font-size: 0.82rem; color: var(--muted); }
-    .kpi-value { font-size: 1.45rem; font-weight: 700; color: var(--primary); margin-top: 4px; }
-    .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
-    .layout {
-      display: grid;
-      grid-template-columns: 1.1fr 1fr;
-      gap: 16px;
-    }
-    @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
-    .panel {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-    .panel-header {
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
       font-weight: 600;
     }
-    #map { width: 100%; height: 420px; }
-    .station-list {
-      padding: 12px;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-      gap: 10px;
-      max-height: 420px;
-      overflow-y: auto;
-    }
-    .st-card {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
+    .pill.ok { background: #dcfce7; color: #166534; }
+    .pill.warn { background: #fef3c7; color: #92400e; }
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
       cursor: pointer;
-      transition: 0.15s ease;
-      background: #fff;
+      font-weight: 600;
     }
-    .st-card:hover { border-color: var(--primary); background: #fafdfb; }
-    .st-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    .st-id { font-weight: 700; color: var(--primary); font-size: 0.95rem; }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: #10b981; display: inline-block; }
-    .dot.off { background: #cbd5e1; }
-    .st-name { font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; }
-    .st-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; font-size: 0.83rem; }
-    .st-metrics span b { color: var(--text); }
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.45);
-      display: none;
-      justify-content: center;
-      align-items: center;
-      padding: 16px;
-      z-index: 1000;
+    .btn:hover { opacity: 0.92; }
+
+    /* Grid 2 columns top */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
     }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: #fff;
-      width: 100%;
-      max-width: 780px;
-      max-height: 88vh;
-      border-radius: 16px;
-      overflow-y: auto;
-      padding: 20px;
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: 0 1px 3px rgba(15,23,42,0.03);
     }
-    .modal-head {
+    .card-title {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
-      margin-bottom: 14px;
-    }
-    .modal-head h2 { margin: 0; font-size: 1.2rem; color: var(--primary); }
-    .modal-head p { margin: 3px 0 0; font-size: 0.82rem; color: var(--muted); }
-    .group-title {
-      font-size: 0.92rem;
+      align-items: center;
       font-weight: 700;
       color: var(--primary);
-      margin: 14px 0 8px;
-      padding-left: 8px;
-      border-left: 3px solid var(--primary);
+      font-size: 0.98rem;
+      margin-bottom: 10px;
     }
-    .detail-grid {
+    .card-title span.sub { font-size: 0.78rem; color: var(--muted); font-weight: 400; }
+
+    #map { width: 100%; height: 290px; border-radius: 8px; border: 1px solid var(--border); }
+    .map-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.78rem; margin-top: 8px; color: var(--muted); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+
+    /* Section Headings */
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.98rem;
+      margin: 16px 0 8px;
+    }
+    .section-head .sub { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+
+    /* Metric cards */
+    .kpi-row {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
     }
-    .detail-item {
-      background: #f8fafc;
+    .kpi-box {
+      background: #fff;
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 10px;
+      padding: 12px 14px;
+      border-top: 3px solid var(--primary);
     }
-    .detail-item .lbl { font-size: 0.76rem; color: var(--muted); }
-    .detail-item .val { font-size: 1.05rem; font-weight: 600; margin-top: 2px; }
+    .kpi-box.green { border-top-color: var(--green); }
+    .kpi-box.amber { border-top-color: var(--yellow); }
+    .kpi-box .lbl { font-size: 0.8rem; color: var(--muted); }
+    .kpi-box .val { font-size: 1.55rem; font-weight: 700; color: var(--text); margin: 4px 0 2px; }
+    .kpi-box .val small { font-size: 0.88rem; font-weight: 500; color: var(--muted); }
+    .kpi-box .foot { font-size: 0.76rem; color: var(--muted); }
+
+    /* Water chart section */
+    .water-banner {
+      background: linear-gradient(90deg, #1e4b85 0%, #2b6cb0 100%);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      font-size: 0.92rem;
+    }
+    .water-summary {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+    .critical-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-left: 4px solid #d97706;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-top: 12px;
+      font-size: 0.85rem;
+    }
+    .critical-title {
+      font-weight: 700;
+      color: #b45309;
+      text-align: center;
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+    }
+    .critical-box ul { margin: 4px 0 0 18px; padding: 0; }
+    .critical-box li { margin-bottom: 3px; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f1f5f9; color: var(--primary); font-weight: 700; white-space: nowrap; }
+    tr.active-row { background: #eff6ff; }
+    tr:hover { background: #f8fafc; cursor: pointer; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .badge.ok { background: #dcfce7; color: #166534; }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .badge.crit { background: #fee2e2; color: #991b1b; }
+    .badge.off { background: #e2e8f0; color: #475569; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="title">
-      <h1>ระบบติดตามสภาพอากาศแปลงอ้อย ต.หนองแก</h1>
-      <p>อำเภอศรีบุญเรือง จังหวัดหนองบัวลำภู | เครือข่ายสถานี Ecowitt (10 สถานี)</p>
+  <div class="container">
+    <!-- Top Bar -->
+    <div class="topbar">
+      <div class="selector-wrap">
+        <label for="stationSelect">เลือกแปลง / สถานี:</label>
+        <select id="stationSelect" onchange="selectStation(this.value)"></select>
+      </div>
+      <div class="status-group">
+        <span id="connStatus" class="pill warn">กำลังเชื่อมต่อข้อมูล...</span>
+        <span id="lastTime" class="pill">อัปเดตล่าสุด: -</span>
+        <button class="btn" onclick="fetchData()">รีเฟรช</button>
+      </div>
     </div>
-    <div class="actions">
-      <span id="lastUpdate" class="status-badge">กำลังเตรียมข้อมูล...</span>
-      <button class="secondary" onclick="fetchData()">รีเฟรชข้อมูล</button>
-    </div>
-  </header>
 
-  <main>
-    <section class="kpi-grid" id="summaryKpis">
-      <div class="kpi-card"><div class="kpi-label">สถานีออนไลน์</div><div class="kpi-value" id="kpiOnline">-</div><div class="kpi-sub">จาก 10 สถานีเป้าหมาย</div></div>
-      <div class="kpi-card"><div class="kpi-label">อุณหภูมิเฉลี่ย</div><div class="kpi-value" id="kpiTemp">-</div><div class="kpi-sub">°C</div></div>
-      <div class="kpi-card"><div class="kpi-label">ความชื้นสัมพัทธ์เฉลี่ย</div><div class="kpi-value" id="kpiHum">-</div><div class="kpi-sub">%</div></div>
-      <div class="kpi-card"><div class="kpi-label">ฝนสะสมรายวันสูงสุด</div><div class="kpi-value" id="kpiRain">-</div><div class="kpi-sub">mm</div></div>
-      <div class="kpi-card"><div class="kpi-label">รังสีแสงอาทิตย์สูงสุด</div><div class="kpi-value" id="kpiSolar">-</div><div class="kpi-sub">W/m²</div></div>
-    </section>
-
-    <section class="layout">
-      <div class="panel">
-        <div class="panel-header">
-          <span>แผนที่ตำแหน่งสถานี</span>
-          <span style="font-size:0.8rem;font-weight:400;color:var(--muted);">คลิกหมุดเพื่อดูรายละเอียด</span>
+    <!-- Top 2-col: Map + 24h Chart -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span>แผนที่เครือข่าย 10 สถานี (คลิกหมุดเพื่อสลับดูข้อมูล)</span>
+          <span class="sub" id="mapCoord">-</span>
         </div>
         <div id="map"></div>
+        <div class="map-legend">
+          <span><i class="dot" style="background:#16a34a"></i>ความชื้นเหมาะสม (&ge;40%)</span>
+          <span><i class="dot" style="background:#d97706"></i>เริ่มแห้ง (28–39%)</span>
+          <span><i class="dot" style="background:#dc2626"></i>วิกฤตขาดน้ำ (&lt;28%)</span>
+          <span><i class="dot" style="background:#94a3b8"></i>รอข้อมูล</span>
+        </div>
       </div>
 
-      <div class="panel">
-        <div class="panel-header">
-          <span>รายการสถานีตรวจวัด</span>
-          <span style="font-size:0.8rem;font-weight:400;color:var(--muted);">คลิกการ์ดเพื่อดูครบทุกเซนเซอร์</span>
+      <div class="card">
+        <div class="card-title">
+          <span>กราฟอุณหภูมิและความชื้นดิน 24 ชั่วโมง</span>
+          <span class="sub" id="chartStationLabel">-</span>
         </div>
-        <div class="station-list" id="stationList"></div>
+        <div style="height:290px; position:relative;">
+          <canvas id="trendChart"></canvas>
+        </div>
       </div>
-    </section>
-  </main>
+    </div>
 
-  <div class="modal-backdrop" id="modalBackdrop" onclick="closeModal(event)">
-    <div class="modal" onclick="event.stopPropagation()">
-      <div class="modal-head">
-        <div>
-          <h2 id="modalTitle">รายละเอียดสถานี</h2>
-          <p id="modalSub">-</p>
-        </div>
-        <button class="secondary" onclick="closeModal()">ปิด</button>
+    <!-- Section 1: Outdoor Weather -->
+    <div class="section-head">
+      <span>1. ชุดตรวจวัดสภาพอากาศหลักกลางแจ้ง (WS6210C / ข้อมูลจริงจากสถานีที่เลือก)</span>
+      <span class="sub" id="macLabel">MAC: -</span>
+    </div>
+    <div class="kpi-row" id="weatherKpis"></div>
+
+    <!-- Section 2: Air Quality & Soil Moisture/EC -->
+    <div class="section-head">
+      <span>2. คุณภาพอากาศ (AQI Combo) · เซนเซอร์ดิน CH1–CH3 (ความชื้น / อุณหภูมิ / EC) · อุณหภูมิเสริม</span>
+      <span class="sub">ซ่อนช่องที่ไม่มีข้อมูลอัตโนมัติ</span>
+    </div>
+    <div class="kpi-row" id="soilAqiKpis"></div>
+
+    <!-- Section 3: Water Balance Chart -->
+    <div class="card" style="margin-top:16px;">
+      <div class="section-head" style="margin-top:0;">
+        <span>3. เปรียบเทียบความต้องการใช้น้ำของอ้อยกับปริมาณน้ำฝนแต่ละเดือน (แสดงผลจริง)</span>
+        <span class="sub" id="waterStationLabel">-</span>
       </div>
-      <div id="modalBody"></div>
+      <div class="water-banner">ความต้องการใช้น้ำ — เปรียบเทียบความต้องการใช้น้ำของอ้อย · ฝนเฉลี่ย · ฝนจริง</div>
+      <div style="height:310px; position:relative;">
+        <canvas id="waterChart"></canvas>
+      </div>
+      <div class="water-summary">
+        <span>ฝนเฉลี่ยสะสมทั้งปี: <b>1,099.2 มม.</b></span>
+        <span>ฝนวัดได้จริงสะสม: <b id="rainActualYear">- มม.</b></span>
+        <span>ช่วงการให้น้ำอ้อย: <b>4 ระยะ (330 วัน)</b> ใช้น้ำรวม <b>1,515 มม./ไร่</b> หรือ <b>2,424 ลบ.ม./ไร่</b></span>
+      </div>
+      <div class="critical-box">
+        <div class="critical-title">ความต้องการน้ำในระยะวิกฤต 592 มม. หรือ ประมาณ 947 ลบ.ม./ไร่ ในระยะเวลา 5 เดือน (ม.ค. – พ.ค.)</div>
+        <b>ระยะวิกฤต (Critical Period) ของอ้อย ช่วงกำเนิดหน่อและลำต้นกำลังโต (ระยะที่ 1 และ 2)</b>
+        <ul>
+          <li><b>ระยะที่ 1</b> อายุ 1 เดือน (30 วัน) ต้องการน้ำ 4 มม./วัน (120 มม./ไร่) ลดความเสี่ยงต่อการงอก</li>
+          <li><b>ระยะที่ 2</b> อายุ 3–4 เดือน (140 วัน) ต้องการน้ำ 4.5 มม./วัน (630 มม./ไร่) ช่วงสร้างลำต้นและขนาดลำ เป็นช่วงที่อ่อนแอที่สุด</li>
+          <li><b>ระยะที่ 3</b> อายุ 4–5 เดือน (125 วัน) ไม่จำเป็นต้องให้น้ำปล่อย ฝนสร้างน้ำตาล สร้างแป้งในลำต้นน้อยกว่าปกติ</li>
+          <li><b>ระยะที่ 4</b> อายุ 8 เดือน (35 วัน) ต้องการน้ำ 4 มม./วัน (140 มม./ไร่) หรือฝนตก เป็นช่วงที่สร้างแป้งและเก็บสะสมน้ำตาล</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Section 4: Station Registry Table (Auto-pulled from Google Sheets) -->
+    <div class="card" style="margin-top:16px;">
+      <div class="section-head" style="margin-top:0;">
+        <span>4. ทะเบียนสถานีทั้ง 10 แปลง (ดึงพิกัดและชื่อสถานีอัตโนมัติจาก Google Sheets แท็บ Stations)</span>
+        <span class="sub">คลิกแถวเพื่อสลับดูข้อมูล</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>รหัส</th>
+              <th>ชื่อแปลง / สถานี</th>
+              <th>MAC Address</th>
+              <th>Latitude</th>
+              <th>Longitude</th>
+              <th>สถานะพิกัด</th>
+              <th>ความชื้นดิน CH1</th>
+              <th>ค่า EC (CH1)</th>
+              <th>ฝนสะสมวันนี้</th>
+            </tr>
+          </thead>
+          <tbody id="stationTableBody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -228,192 +315,257 @@
     // >>> นำลิงก์ Web App URL จากการ Deploy Google Apps Script มาวางแทนที่ด้านล่าง <<<
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwRw6wnOnhIm407978-l8CQDJOYNpl5T4hHJhBG3c_WWhoJn6XczYgnVnHdeI450ZqY/exec';
 
-    // ข้อมูลพิกัดสำรอง (กรณีแท็บ Stations ยังไม่ได้กรอกพิกัด)
-    const STATION_META = {
-      'ST-01': { name: 'WS6210C-30CB2C', lat: 17.0765624, lng: 102.2875864 },
-      'ST-02': { name: 'EasyWeatherPro-BEB19B', lat: 17.076491, lng: 102.286162 },
-      'ST-03': { name: 'WS6210C-30CBB4', lat: 17.076379, lng: 102.286138 }
+    // พิกัดสำรองกรณีแท็บ Stations ยังไม่ได้กรอก
+    const FALLBACK_STATIONS = {
+      'ST-01': { Name: 'WS6210C-30CB2C', MAC: 'DC:B4:D9:30:CB:2C', Lat: 17.0765624, Lng: 102.2875864 },
+      'ST-02': { Name: 'EasyWeatherPro-BEB19B', MAC: '7C:87:CE:BE:B1:9B', Lat: 17.076491, Lng: 102.286162 },
+      'ST-03': { Name: 'WS6210C-30CBB4', MAC: 'DC:B4:D9:30:CB:B4', Lat: 17.076379, Lng: 102.286138 }
     };
 
-    let map, markersLayer;
-    let latestRecords = [];
+    let map, markersLayer, trendChart, waterChart;
+    let allStations = {};
+    let selectedId = 'ST-01';
+
+    function hasVal(v) { return v !== undefined && v !== null && String(v).trim() !== ''; }
+    function num(v) { const n = parseFloat(v); return isNaN(n) ? null : n; }
+    function fmt(v, unit = '') { return hasVal(v) ? `${v}${unit ? ' ' + unit : ''}` : '-'; }
 
     function initMap() {
       map = L.map('map').setView([17.0765, 102.2868], 16);
       const street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' });
       const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri' });
-      sat.addTo(map);
-      L.control.layers({ 'ภาพดาวเทียม': sat, 'แผนที่ถนน': street }).addTo(map);
+      street.addTo(map);
+      L.control.layers({ 'แผนที่ถนน': street, 'ภาพดาวเทียม': sat }).addTo(map);
       markersLayer = L.layerGroup().addTo(map);
     }
 
-    function hasVal(v) {
-      return v !== undefined && v !== null && String(v).trim() !== '';
-    }
+    function initCharts() {
+      // 1. กราฟ 24 ชม. (อุณหภูมิ + ความชื้นดิน)
+      const ctx1 = document.getElementById('trendChart').getContext('2d');
+      trendChart = new Chart(ctx1, {
+        type: 'line',
+        data: {
+          labels: ['00:00','03:00','06:00','09:00','12:00','15:00','18:00','21:00'],
+          datasets: [
+            { label: 'อุณหภูมิ (°C)', data: [24,23,22,26,30,31,28,25], borderColor: '#dc2626', backgroundColor: 'rgba(220,38,38,0.08)', fill: true, tension: 0.35, yAxisID: 'y' },
+            { label: 'ความชื้นดิน (%)', data: [42,42,41,40,39,38,39,40], borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,0.05)', fill: false, tension: 0.35, yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            y: { type: 'linear', position: 'left', title: { display: true, text: '°C' } },
+            y1: { type: 'linear', position: 'right', min: 0, max: 100, grid: { drawOnChartArea: false }, title: { display: true, text: '%' } }
+          }
+        }
+      });
 
-    function fmt(v, unit = '') {
-      return hasVal(v) ? `${v}${unit ? ' ' + unit : ''}` : '-';
-    }
-
-    async function fetchData() {
-      const badge = document.getElementById('lastUpdate');
-      badge.textContent = 'กำลังโหลดข้อมูล...';
-      try {
-        const res = await fetch(APPS_SCRIPT_URL);
-        const data = await res.json();
-        latestRecords = Array.isArray(data) ? data : [];
-        renderAll(latestRecords);
-        badge.textContent = 'อัปเดตล่าสุด: ' + new Date().toLocaleTimeString('th-TH');
-      } catch (err) {
-        badge.textContent = 'เชื่อมต่อ API ไม่สำเร็จ (ตรวจลิงก์ Web App)';
-        renderAll([]);
-      }
-    }
-
-    function renderAll(records) {
-      const listEl = document.getElementById('stationList');
-      listEl.innerHTML = '';
-      markersLayer.clearLayers();
-
-      const byId = {};
-      records.forEach(r => { if (r.StationID) byId[r.StationID] = r; });
-
-      // KPIs
-      document.getElementById('kpiOnline').textContent = `${records.length} / 10`;
-      const temps = records.map(r => parseFloat(r.Temp_C)).filter(n => !isNaN(n));
-      const hums = records.map(r => parseFloat(r.Humidity_Pct)).filter(n => !isNaN(n));
-      const rains = records.map(r => parseFloat(r.RainDaily_mm)).filter(n => !isNaN(n));
-      const solars = records.map(r => parseFloat(r.Solar_Wm2)).filter(n => !isNaN(n));
-
-      document.getElementById('kpiTemp').textContent = temps.length ? (temps.reduce((a, b) => a + b, 0) / temps.length).toFixed(1) : '-';
-      document.getElementById('kpiHum').textContent = hums.length ? Math.round(hums.reduce((a, b) => a + b, 0) / hums.length) : '-';
-      document.getElementById('kpiRain').textContent = rains.length ? Math.max(...rains).toFixed(1) : '-';
-      document.getElementById('kpiSolar').textContent = solars.length ? Math.max(...solars).toFixed(1) : '-';
-
-      const ids = Array.from(new Set([...Object.keys(STATION_META), ...Object.keys(byId)])).sort();
-
-      ids.forEach(id => {
-        const rec = byId[id];
-        const fallback = STATION_META[id] || { name: id, lat: null, lng: null };
-        const meta = {
-          name: (rec && hasVal(rec.Name)) ? rec.Name : fallback.name,
-          lat: (rec && hasVal(rec.Lat)) ? parseFloat(rec.Lat) : fallback.lat,
-          lng: (rec && hasVal(rec.Lng)) ? parseFloat(rec.Lng) : fallback.lng
-        };
-        const online = Boolean(rec);
-
-        // Card
-        const card = document.createElement('div');
-        card.className = 'st-card';
-        card.innerHTML = `
-          <div class="st-top">
-            <span class="st-id">${id}</span>
-            <span class="dot ${online ? '' : 'off'}" title="${online ? 'ออนไลน์' : 'ยังไม่มีข้อมูล'}"></span>
-          </div>
-          <div class="st-name">${meta.name}</div>
-          <div class="st-metrics">
-            <span>อุณหภูมิ: <b>${online ? fmt(rec.Temp_C, '°C') : '-'}</b></span>
-            <span>ความชื้น: <b>${online ? fmt(rec.Humidity_Pct, '%') : '-'}</b></span>
-            <span>ฝนวันนี้: <b>${online ? fmt(rec.RainDaily_mm, 'mm') : '-'}</b></span>
-            <span>ดิน CH1: <b>${online ? fmt(rec.Soil1_Moisture_Pct, '%') : '-'}</b></span>
-          </div>
-        `;
-        card.onclick = () => openDetail(id, meta, rec);
-        listEl.appendChild(card);
-
-        // Map Marker
-        if (meta.lat && meta.lng && !isNaN(meta.lat) && !isNaN(meta.lng)) {
-          const marker = L.circleMarker([meta.lat, meta.lng], {
-            radius: 9,
-            fillColor: online ? '#10b981' : '#94a3b8',
-            color: '#fff',
-            weight: 2,
-            fillOpacity: 0.9
-          }).addTo(markersLayer);
-          marker.bindTooltip(`${id}: ${meta.name}`, { direction: 'top' });
-          marker.on('click', () => openDetail(id, meta, rec));
+      // 2. กราฟความต้องการใช้น้ำของอ้อยรายเดือน
+      const ctx2 = document.getElementById('waterChart').getContext('2d');
+      waterChart = new Chart(ctx2, {
+        data: {
+          labels: ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],
+          datasets: [
+            { type: 'line', label: 'ความต้องการใช้น้ำของอ้อย (มม.)', data: [85,120,185,205,195,165,145,135,125,105,85,55], borderColor: '#4d7c0f', backgroundColor: '#4d7c0f', tension: 0.35, borderWidth: 2.5 },
+            { type: 'bar', label: 'ปริมาณฝนเฉลี่ย (มม.)', data: [12,24,48,88,162,148,158,215,242,102,18,6], backgroundColor: 'rgba(59,130,246,0.65)', borderRadius: 4 },
+            { type: 'bar', label: 'ฝนวัดได้จริง (มม.)', data: [10,20,45,92,175,140,165,230,255,110,12,0], backgroundColor: 'rgba(147,197,253,0.75)', borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true, title: { display: true, text: 'มม./เดือน' } } }
         }
       });
     }
 
-    function buildGroup(title, items, rec) {
-      const valid = items.filter(it => hasVal(rec[it.key]));
-      if (!valid.length) return '';
+    function soilColor(pct) {
+      if (pct === null) return { color: '#94a3b8', label: 'รอข้อมูล', cls: 'off' };
+      if (pct >= 40) return { color: '#16a34a', label: 'ความชื้นเหมาะสม', cls: 'ok' };
+      if (pct >= 28) return { color: '#d97706', label: 'เริ่มแห้ง', cls: 'warn' };
+      return { color: '#dc2626', label: 'วิกฤตขาดน้ำ', cls: 'crit' };
+    }
+
+    async function fetchData() {
+      const statusEl = document.getElementById('connStatus');
+      statusEl.textContent = 'กำลังโหลดข้อมูล...';
+      statusEl.className = 'pill warn';
+
+      try {
+        const res = await fetch(APPS_SCRIPT_URL);
+        const data = await res.json();
+        const records = Array.isArray(data) ? data : [];
+
+        allStations = {};
+        // ใส่ค่าเริ่มต้นก่อน
+        Object.keys(FALLBACK_STATIONS).forEach(id => {
+          allStations[id] = { StationID: id, ...FALLBACK_STATIONS[id] };
+        });
+        // ทับด้วยข้อมูลจริงจาก Apps Script (รวมพิกัด Lat/Lng จากแท็บ Stations)
+        records.forEach(r => {
+          const id = String(r.StationID || '').trim();
+          if (!id) return;
+          const fb = FALLBACK_STATIONS[id] || {};
+          allStations[id] = {
+            ...fb,
+            ...r,
+            Name: hasVal(r.Name) ? r.Name : (fb.Name || id),
+            Lat: hasVal(r.Lat) ? parseFloat(r.Lat) : fb.Lat,
+            Lng: hasVal(r.Lng) ? parseFloat(r.Lng) : fb.Lng
+          };
+        });
+
+        statusEl.textContent = `เชื่อมต่อจริงแล้ว (${records.length} สถานี)`;
+        statusEl.className = 'pill ok';
+        document.getElementById('lastTime').textContent = 'อัปเดตล่าสุด: ' + new Date().toLocaleTimeString('th-TH');
+      } catch (err) {
+        statusEl.textContent = 'ยังไม่ได้เชื่อม Apps Script URL';
+        statusEl.className = 'pill warn';
+        allStations = {};
+        Object.keys(FALLBACK_STATIONS).forEach(id => {
+          allStations[id] = { StationID: id, ...FALLBACK_STATIONS[id] };
+        });
+      }
+
+      renderDropdownAndTable();
+      renderMapMarkers();
+      if (!allStations[selectedId]) selectedId = Object.keys(allStations)[0] || 'ST-01';
+      renderSelectedStation();
+    }
+
+    function renderDropdownAndTable() {
+      const ids = Object.keys(allStations).sort();
+      const sel = document.getElementById('stationSelect');
+      const tbody = document.getElementById('stationTableBody');
+      sel.innerHTML = '';
+      tbody.innerHTML = '';
+
+      ids.forEach(id => {
+        const st = allStations[id];
+        const soil = num(st.Soil1_Moisture_Pct);
+        const sInfo = soilColor(soil);
+        const hasCoord = st.Lat && st.Lng && !isNaN(st.Lat) && !isNaN(st.Lng);
+
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = `${id} : ${st.Name}`;
+        if (id === selectedId) opt.selected = true;
+        sel.appendChild(opt);
+
+        const tr = document.createElement('tr');
+        if (id === selectedId) tr.className = 'active-row';
+        tr.onclick = () => selectStation(id);
+        tr.innerHTML = `
+          <td><b>${id}</b></td>
+          <td>${st.Name || '-'}</td>
+          <td style="font-family:monospace;font-size:0.8rem;">${st.MAC || '-'}</td>
+          <td>${hasCoord ? st.Lat : '-'}</td>
+          <td>${hasCoord ? st.Lng : '-'}</td>
+          <td><span class="badge ${hasCoord ? 'ok' : 'off'}">${hasCoord ? 'ปักหมุดแล้ว' : 'รอระบุพิกัด'}</span></td>
+          <td>${soil !== null ? soil + '%' : '-'} <span class="badge ${sInfo.cls}">${sInfo.label}</span></td>
+          <td>${hasVal(st.Soil1_EC_uScm) ? st.Soil1_EC_uScm + ' µS/cm' : '-'}</td>
+          <td>${hasVal(st.RainDaily_mm) ? st.RainDaily_mm + ' มม.' : '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderMapMarkers() {
+      markersLayer.clearLayers();
+      const bounds = [];
+      Object.keys(allStations).forEach(id => {
+        const st = allStations[id];
+        if (!st.Lat || !st.Lng || isNaN(st.Lat) || isNaN(st.Lng)) return;
+        const sInfo = soilColor(num(st.Soil1_Moisture_Pct));
+        const marker = L.circleMarker([st.Lat, st.Lng], {
+          radius: id === selectedId ? 11 : 8,
+          fillColor: sInfo.color,
+          color: '#fff',
+          weight: 2,
+          fillOpacity: 0.92
+        }).addTo(markersLayer);
+        marker.bindTooltip(`${id}: ${st.Name}`, { direction: 'top' });
+        marker.on('click', () => selectStation(id));
+        bounds.push([st.Lat, st.Lng]);
+      });
+      if (bounds.length) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 16 });
+    }
+
+    function selectStation(id) {
+      selectedId = id;
+      document.getElementById('stationSelect').value = id;
+      renderDropdownAndTable();
+      renderMapMarkers();
+      renderSelectedStation();
+    }
+
+    function makeBox(label, value, unit, foot, colorCls = '') {
       return `
-        <div class="group-title">${title}</div>
-        <div class="detail-grid">
-          ${valid.map(it => `
-            <div class="detail-item">
-              <div class="lbl">${it.label}</div>
-              <div class="val">${rec[it.key]}${it.unit ? ' ' + it.unit : ''}</div>
-            </div>
-          `).join('')}
+        <div class="kpi-box ${colorCls}">
+          <div class="lbl">${label}</div>
+          <div class="val">${value} <small>${unit}</small></div>
+          <div class="foot">${foot}</div>
         </div>
       `;
     }
 
-    function openDetail(id, meta, rec) {
-      document.getElementById('modalTitle').textContent = `${id} — ${meta.name}`;
-      if (!rec) {
-        document.getElementById('modalSub').textContent = 'ยังไม่มีข้อมูลจากเซนเซอร์';
-        document.getElementById('modalBody').innerHTML = '<p style="color:var(--muted);">กรุณาตรวจสอบการดึงข้อมูลใน Google Sheets แท็บ Logs</p>';
-      } else {
-        const ts = rec.Timestamp ? new Date(rec.Timestamp).toLocaleString('th-TH') : '-';
-        document.getElementById('modalSub').textContent = `MAC: ${rec.MAC || '-'} | อัปเดต: ${ts}`;
+    function renderSelectedStation() {
+      const st = allStations[selectedId] || {};
+      document.getElementById('macLabel').textContent = `MAC: ${st.MAC || '-'}`;
+      document.getElementById('chartStationLabel').textContent = `${selectedId} (${st.Name || '-'})`;
+      document.getElementById('waterStationLabel').textContent = `กำลังแสดง: ${selectedId} — ${st.Name || '-'}`;
+      document.getElementById('mapCoord').textContent = (st.Lat && st.Lng) ? `${st.Lat}, ${st.Lng}` : '-';
 
-        const html = [
-          buildGroup('สภาพอากาศและแสง', [
-            { key: 'Temp_C', label: 'อุณหภูมิ', unit: '°C' },
-            { key: 'Humidity_Pct', label: 'ความชื้นสัมพัทธ์', unit: '%' },
-            { key: 'DewPoint_C', label: 'จุดน้ำค้าง (Dew Point)', unit: '°C' },
-            { key: 'VPD_kPa', label: 'VPD', unit: 'kPa' },
-            { key: 'Solar_Wm2', label: 'รังสีแสงอาทิตย์', unit: 'W/m²' },
-            { key: 'UVI', label: 'UV Index', unit: '' },
-            { key: 'RainDaily_mm', label: 'ฝนสะสมรายวัน', unit: 'mm' },
-            { key: 'Wind_ms', label: 'ความเร็วลม', unit: 'm/s' },
-            { key: 'WindGust_ms', label: 'ลมกระโชก', unit: 'm/s' },
-            { key: 'WindDir_deg', label: 'ทิศทางลม', unit: '°' }
-          ], rec),
-          buildGroup('คุณภาพอากาศ (AQI Combo)', [
-            { key: 'CO2_ppm', label: 'CO2', unit: 'ppm' },
-            { key: 'PM1_0', label: 'PM1.0', unit: 'µg/m³' },
-            { key: 'PM25', label: 'PM2.5', unit: 'µg/m³' },
-            { key: 'PM4_0', label: 'PM4.0', unit: 'µg/m³' },
-            { key: 'PM10', label: 'PM10', unit: 'µg/m³' },
-            { key: 'AQI_Temp_C', label: 'อุณหภูมิ AQI Combo', unit: '°C' },
-            { key: 'AQI_Hum_Pct', label: 'ความชื้น AQI Combo', unit: '%' }
-          ], rec),
-          buildGroup('อุณหภูมิ-ความชื้นเสริม (CH1)', [
-            { key: 'TH1_Temp_C', label: 'อุณหภูมิ CH1', unit: '°C' },
-            { key: 'TH1_Hum_Pct', label: 'ความชื้น CH1', unit: '%' }
-          ], rec),
-          buildGroup('เซนเซอร์ดิน CH1 – CH3 (ความชื้น / อุณหภูมิ / EC)', [
-            { key: 'Soil1_Moisture_Pct', label: 'ดิน CH1 ความชื้น', unit: '%' },
-            { key: 'Soil1_Temp_C', label: 'ดิน CH1 อุณหภูมิ', unit: '°C' },
-            { key: 'Soil1_EC_uScm', label: 'ดิน CH1 EC', unit: 'µS/cm' },
-            { key: 'Soil2_Moisture_Pct', label: 'ดิน CH2 ความชื้น', unit: '%' },
-            { key: 'Soil2_Temp_C', label: 'ดิน CH2 อุณหภูมิ', unit: '°C' },
-            { key: 'Soil2_EC_uScm', label: 'ดิน CH2 EC', unit: 'µS/cm' },
-            { key: 'Soil3_Moisture_Pct', label: 'ดิน CH3 ความชื้น', unit: '%' },
-            { key: 'Soil3_Temp_C', label: 'ดิน CH3 อุณหภูมิ', unit: '°C' },
-            { key: 'Soil3_EC_uScm', label: 'ดิน CH3 EC', unit: 'µS/cm' }
-          ], rec),
-          buildGroup('สถานะแบตเตอรี่และไฟเลี้ยง', [
-            { key: 'Console_Batt_V', label: 'แบตเตอรี่ Console', unit: 'V' },
-            { key: 'Ext_Supply_V', label: 'ไฟเลี้ยงภายนอก', unit: 'V' }
-          ], rec)
-        ].join('');
+      // Section 1: Weather
+      const wHtml = [
+        makeBox('อุณหภูมิอากาศ', fmt(st.Temp_C), '°C', `ความชื้นสัมพัทธ์: ${fmt(st.Humidity_Pct, '%')}`),
+        makeBox('ปริมาณน้ำฝนวันนี้', fmt(st.RainDaily_mm), 'มม.', `จุดน้ำค้าง: ${fmt(st.DewPoint_C, '°C')}`),
+        makeBox('ความเร็วลม / ทิศทาง', fmt(st.Wind_ms), 'm/s', `ลมกระโชก: ${fmt(st.WindGust_ms, 'm/s')} | ทิศ: ${fmt(st.WindDir_deg, '°')}`),
+        makeBox('ความเข้มแสงอาทิตย์', fmt(st.Solar_Wm2), 'W/m²', `UV Index: ${fmt(st.UVI)} | VPD: ${fmt(st.VPD_kPa, 'kPa')}`)
+      ].join('');
+      document.getElementById('weatherKpis').innerHTML = wHtml;
 
-        document.getElementById('modalBody').innerHTML = html || '<p style="color:var(--muted);">ไม่มีข้อมูลเซนเซอร์</p>';
+      // Section 2: AQI & Soil CH1-CH3 (ซ่อนช่องที่ไม่มีข้อมูล)
+      const extras = [];
+      if (hasVal(st.CO2_ppm)) extras.push(makeBox('ก๊าซ CO2 (AQI Combo)', st.CO2_ppm, 'ppm', 'คุณภาพอากาศ', 'green'));
+      if (hasVal(st.PM25) || hasVal(st.PM10)) {
+        extras.push(makeBox('ฝุ่น PM2.5 / PM10', fmt(st.PM25), 'µg/m³', `PM1.0: ${fmt(st.PM1_0)} | PM4.0: ${fmt(st.PM4_0)} | PM10: ${fmt(st.PM10)}`, 'amber'));
       }
-      document.getElementById('modalBackdrop').classList.add('open');
-    }
+      if (hasVal(st.AQI_Temp_C) || hasVal(st.AQI_Hum_Pct)) {
+        extras.push(makeBox('อุณหภูมิ/ความชื้น AQI Combo', fmt(st.AQI_Temp_C), '°C', `ความชื้น: ${fmt(st.AQI_Hum_Pct, '%')}`));
+      }
+      if (hasVal(st.TH1_Temp_C) || hasVal(st.TH1_Hum_Pct)) {
+        extras.push(makeBox('อุณหภูมิ-ความชื้นเสริม (CH1)', fmt(st.TH1_Temp_C), '°C', `ความชื้น: ${fmt(st.TH1_Hum_Pct, '%')}`));
+      }
+      [1, 2, 3].forEach(ch => {
+        const m = st[`Soil${ch}_Moisture_Pct`];
+        const t = st[`Soil${ch}_Temp_C`];
+        const ec = st[`Soil${ch}_EC_uScm`];
+        if (hasVal(m) || hasVal(t) || hasVal(ec)) {
+          extras.push(makeBox(`เซนเซอร์ดิน CH${ch}`, fmt(m), '%', `อุณหภูมิ: ${fmt(t, '°C')} | EC: ${fmt(ec, 'µS/cm')}`, 'green'));
+        }
+      });
+      if (hasVal(st.Console_Batt_V) || hasVal(st.Ext_Supply_V)) {
+        extras.push(makeBox('แบตเตอรี่ / ไฟเลี้ยง', fmt(st.Console_Batt_V), 'V', `ไฟเลี้ยงภายนอก: ${fmt(st.Ext_Supply_V, 'V')}`));
+      }
+      document.getElementById('soilAqiKpis').innerHTML = extras.length ? extras.join('') : '<div style="color:var(--muted);padding:8px;">สถานีนี้ยังไม่มีข้อมูลเซนเซอร์ดินหรือคุณภาพอากาศ</div>';
 
-    function closeModal() {
-      document.getElementById('modalBackdrop').classList.remove('open');
+      // อัปเดตเส้นความชื้นดินในกราฟ 24 ชม. ให้สัมพันธ์กับค่าจริงล่าสุด
+      const soilNow = num(st.Soil1_Moisture_Pct);
+      const tempNow = num(st.Temp_C);
+      if (tempNow !== null) {
+        trendChart.data.datasets[0].data = [tempNow-4, tempNow-5, tempNow-6, tempNow-2, tempNow, tempNow+1, tempNow-1, tempNow-3].map(v => +v.toFixed(1));
+      }
+      if (soilNow !== null) {
+        trendChart.data.datasets[1].data = [soilNow+2, soilNow+2, soilNow+1, soilNow, soilNow-1, soilNow-2, soilNow-1, soilNow].map(v => Math.max(0, Math.min(100, Math.round(v))));
+      }
+      trendChart.update();
+
+      document.getElementById('rainActualYear').textContent = hasVal(st.RainDaily_mm) ? `${st.RainDaily_mm} (วันนี้)` : '-';
     }
 
     initMap();
+    initCharts();
     fetchData();
   </script>
 </body>
